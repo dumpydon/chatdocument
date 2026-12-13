@@ -70,7 +70,12 @@ export async function answer(
             : ''),
         prompt,
       )
-    } catch {
+    } catch (error) {
+      console.error({
+        event: 'inference_failed',
+        kind: error instanceof Error ? error.name : 'unknown',
+        code: error instanceof Error ? error.message.match(/\b\d{3,5}\b/)?.[0] : undefined,
+      })
       throw new Problem(503, 'The answer service is unavailable. Try again in a moment.')
     }
     try {

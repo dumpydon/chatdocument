@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { httpServerHandler } from 'cloudflare:node'
 import { env } from 'cloudflare:workers'
 import type { InferEnv } from 'cf/config'
@@ -19,6 +20,14 @@ const app = createApp(env.DB, async (system, prompt) => {
   })
   if (typeof result === 'string') return result
   if ('response' in result && typeof result.response === 'string') return result.response
+  const completion = z
+    .object({ choices: z.array(z.object({ message: z.object({ content: z.string() }) })) })
+    .safeParse(result)
+  if (completion.success && completion.data.choices.length)
+    return completion.data.choices[0].message.content
+  if ('response' in result && typeof result.response === 'object')
+    return JSON.stringify(result.response)
+  console.error({ event: 'unexpected_ai_format', fields: Object.keys(result).slice(0, 12) })
   throw Error('Missing response')
 })
 app.listen(3000)
