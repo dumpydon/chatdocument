@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+dist/
+.cloudflare/
+.wrangler/
+.env*
+.dev.vars*
+*.tsbuildinfo
+.DS_Store
+public/pdf.worker.min.mjs
+next-env.d.ts
+*.sqlite*

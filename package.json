@@ -1,0 +1,48 @@
+{
+  "name": "chatdocument",
+  "version": "1.0.0",
+  "scripts": {
+    "build:web": "node scripts/pdf-worker.mjs && next build --webpack",
+    "build": "npm run build:web && vite build",
+    "check": "tsc --noEmit",
+    "deploy": "cf deploy --prebuilt",
+    "dev": "npm run build:web && vite"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dumpydon/chatdocument.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dumpydon/chatdocument/issues"
+  },
+  "homepage": "https://github.com/dumpydon/chatdocument#readme",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "cookie": "^2.0.2",
+    "express": "^5.3.0",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "pdfjs-dist": "^5.7.284",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "cf": "^1.1.0",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2"
+  },
+  "type": "module"
+}
