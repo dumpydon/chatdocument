@@ -5,7 +5,7 @@ import { api, ApiError, message } from './api'
 import { Brand, Example, Mark } from './brand'
 import Workspace from './workspace'
 
-type User = { email: string }
+type User = { id: string; email: string }
 export default function Page() {
   const [user, setUser] = useState<User | null>()
   const [problem, setProblem] = useState('')
@@ -33,7 +33,7 @@ export default function Page() {
         )}
       </main>
     )
-  if (user) return <Workspace email={user.email} signOut={() => setUser(null)} />
+  if (user) return <Workspace id={user.id} email={user.email} signOut={() => setUser(null)} />
   return <Auth onSuccess={setUser} />
 }
 function Auth({ onSuccess }: { onSuccess: (user: User) => void }) {

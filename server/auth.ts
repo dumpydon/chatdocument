@@ -67,7 +67,7 @@ export function registerAuth(app: Express, db: D1Database) {
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(digest(token), id, now + week * 1000),
     ])
     res.cookie('sid', token, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: week * 1000 })
-    res.json({ email })
+    res.json({ id, email })
   })
   app.post('/api/logout', async (req, res) => {
     await db.prepare('DELETE FROM sessions WHERE digest=?').bind(session(req)).run()
@@ -81,10 +81,13 @@ export function registerAuth(app: Express, db: D1Database) {
       )
       .bind(session(req), Date.now())
       .first<{ id: string; email: string; revision: number }>()
-    if (!user) throw new Problem(401, 'Sign in to continue.')
+    // Reject a stale browser tab after the cookie changes to a different account.
+    // The query above is authoritative. This header never grants access.
+    const expected = req.get('x-workspace')
+    if (!user || (expected && expected !== user.id)) throw new Problem(401, 'Sign in to continue.')
     res.locals.user = user
     next()
   }
   app.use('/api', authenticate)
-  app.get('/api/me', (_, res) => res.json({ email: res.locals.user.email }))
+  app.get('/api/me', (_, res) => res.json({ id: res.locals.user.id, email: res.locals.user.email }))
 }

@@ -10,10 +10,15 @@ export async function api<T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'POST',
+  workspace?: string,
 ): Promise<T> {
   const res = await fetch('/api/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-ChatDocument': '1' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-ChatDocument': '1',
+      ...(workspace ? { 'X-Workspace': workspace } : {}),
+    },
     body: JSON.stringify(body),
     cache: 'no-store',
   })

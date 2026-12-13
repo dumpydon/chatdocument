@@ -40,9 +40,13 @@ export function Dialog({
 
 export function Evidence({ claim, close }: { claim: Claim; close: () => void }) {
   const { source, quote } = claim
-  const text = source.body.replace(/\s+/g, ' ')
-  const match = quote.replace(/\s+/g, ' ')
-  const i = text.indexOf(match)
+  // Locate the normalized match in the original text so table rows keep their line breaks.
+  const text = source.body
+  const normalized = quote.trim().replace(/\s+/g, ' ')
+  const offset = text.replace(/\s+/g, ' ').indexOf(normalized)
+  const positions = [...text.matchAll(/\s+|\S/g)].map((token) => token.index)
+  const i = positions[offset]
+  const end = positions[offset + normalized.length] ?? text.length
   return (
     <Dialog title="Source passage" close={close}>
       <div className="flex items-center gap-2 font-medium break-all">
@@ -52,10 +56,10 @@ export function Evidence({ claim, close }: { claim: Claim; close: () => void }) 
       <div className="muted mt-1">
         Page {source.page} · Version {source.version}
       </div>
-      <p className="passage">
+      <p className="passage whitespace-pre-wrap">
         {text.slice(0, i)}
-        <mark>{match}</mark>
-        {text.slice(i + match.length)}
+        <mark>{text.slice(i, end)}</mark>
+        {text.slice(end)}
       </p>
     </Dialog>
   )

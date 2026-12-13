@@ -20,7 +20,7 @@ import {
   Check,
 } from 'lucide-react'
 import { type DocumentInfo, type Answer, type Claim, canonical } from '../shared/library'
-import { api, ApiError, message } from './api'
+import { api as requestApi, ApiError, message } from './api'
 import { Brand, Mark } from './brand'
 import { Dialog, Evidence } from './dialog'
 import { sample } from './sample'
@@ -33,7 +33,20 @@ type Action =
   | { type: 'delete'; doc: DocumentInfo }
   | { type: 'replace'; doc: DocumentInfo; file: File }
 
-export default function Workspace({ email, signOut }: { email: string; signOut: () => void }) {
+export default function Workspace({
+  id: account,
+  email,
+  signOut,
+}: {
+  id: string
+  email: string
+  signOut: () => void
+}) {
+  const api = useCallback(
+    <T,>(path: string, data?: unknown, method?: string) =>
+      requestApi<T>(path, data, method, account),
+    [account],
+  )
   const [library, setLibrary] = useState<Library>()
   const docs = library?.documents ?? []
   const [scope, setScope] = useState<string | null>(null)
@@ -72,20 +85,26 @@ export default function Workspace({ email, signOut }: { email: string; signOut: 
   )
   const refresh = useCallback(async () => {
     const library = await api<Library>('documents')
+    if (revision.current !== undefined && library.revision < revision.current) return
     if (revision.current !== undefined && library.revision !== revision.current) {
       reset(null)
       setAction(undefined)
     }
     revision.current = library.revision
     setLibrary(library)
-  }, [reset])
+  }, [api, reset])
   useEffect(() => {
     const sync = () => {
       if (!document.hidden) refresh().catch(fail)
     }
     sync()
+    const channel = new BroadcastChannel('chatdocument')
+    channel.onmessage = sync
     window.addEventListener('focus', sync)
-    return () => window.removeEventListener('focus', sync)
+    return () => {
+      channel.close()
+      window.removeEventListener('focus', sync)
+    }
   }, [refresh, fail])
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth' })
@@ -97,6 +116,11 @@ export default function Workspace({ email, signOut }: { email: string; signOut: 
     }
   }, [note])
 
+  function notifyTabs() {
+    const channel = new BroadcastChannel('chatdocument')
+    channel.postMessage('refresh')
+    channel.close()
+  }
   function pick(doc?: DocumentInfo) {
     replacing.current = doc
     setAction(undefined)
@@ -121,6 +145,7 @@ export default function Workspace({ email, signOut }: { email: string; signOut: 
         pages,
         replace: match?.id,
       })
+      notifyTabs()
       await refresh()
       reset(match && scope === match.id ? saved.id : null)
       setNote(
@@ -141,6 +166,7 @@ export default function Workspace({ email, signOut }: { email: string; signOut: 
     setBusy('Deleting…')
     try {
       await api('documents/' + doc.id, undefined, 'DELETE')
+      notifyTabs()
       await refresh()
       reset(null)
       setNote('Document deleted')
@@ -277,7 +303,14 @@ export default function Workspace({ email, signOut }: { email: string; signOut: 
             title="Sign out"
             aria-label="Sign out"
             disabled={!!busy}
-            onClick={() => api('logout', {}).then(signOut).catch(fail)}
+            onClick={() =>
+              api('logout', {})
+                .then(() => {
+                  notifyTabs()
+                  signOut()
+                })
+                .catch(fail)
+            }
           >
             <LogOut />
           </button>
