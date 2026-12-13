@@ -47,7 +47,7 @@ export function registerDocuments(app: Express, db: D1Database) {
       )
       .bind(res.locals.user.id)
       .all<DocumentInfo>()
-    res.json(results)
+    res.json({ documents: results, revision: res.locals.user.revision })
   })
   app.post('/api/documents', express.json({ limit: '6mb' }), async (req, res) => {
     const { id: owner } = res.locals.user
