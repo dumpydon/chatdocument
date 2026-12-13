@@ -1,4 +1,3 @@
-import { cleanup } from './auth'
 import { z } from 'zod'
 import { httpServerHandler } from 'cloudflare:node'
 import { env } from 'cloudflare:workers'
@@ -32,5 +31,4 @@ const app = createApp(env.DB, async (system, prompt) => {
   throw Error('Missing response')
 })
 app.listen(3000)
-const http = httpServerHandler(3000)
-export default { fetch: http.fetch, scheduled: () => cleanup(env.DB) }
+export default httpServerHandler(3000)

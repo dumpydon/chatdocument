@@ -65,11 +65,13 @@ function issue(db: D1Database, owner: string, lifetime: number) {
 }
 
 // Expiry is enforced at read time, independently of when cleanup runs.
-export async function cleanup(db: D1Database) {
+async function cleanup(db: D1Database) {
   const now = Date.now()
   await db.batch([
     db
-      .prepare('DELETE FROM users WHERE id IN (SELECT owner FROM guests WHERE expires<=?)')
+      .prepare(
+        'DELETE FROM users WHERE id IN (SELECT owner FROM guests WHERE expires<=? ORDER BY expires LIMIT 20)',
+      )
       .bind(now),
     db.prepare('DELETE FROM sessions WHERE expires<=?').bind(now),
     db.prepare('DELETE FROM limits WHERE expires<=?').bind(now),
@@ -78,6 +80,9 @@ export async function cleanup(db: D1Database) {
 
 export function registerAuth(app: Express, db: D1Database) {
   app.post('/api/workspace', async (req, res) => {
+    // Reclaim expired rows on visits without a separate scheduler. Cap each
+    // sweep so a backlog of large uploads cannot block new sessions.
+    await cleanup(db)
     const active = await current(db, req)
     if (active) return res.json(active)
     await limit(db, 'guest:' + (req.get('cf-connecting-ip') ?? 'local'), 40, 300)

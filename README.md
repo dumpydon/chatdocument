@@ -11,7 +11,7 @@ Ask questions across a private library or select one document. Click the source 
 3. Use **… → Replace file** to upload a revised policy. You can also upload a file with the same name and confirm replacement. Ask again and inspect the new version number.
 4. Select **… → Delete document**. This removes the document from the library and clears the current conversation.
 
-**Saving is optional.** A guest workspace is private to the current browser session and expires 24 hours after creation. The server checks expiry on every request and removes expired workspaces and their indexed text hourly. Select **Save library** to create an account or sign in and keep your files. Saving resets the chat. A filename conflict leaves both libraries intact so you can resolve it without overwriting the saved file. Signing out opens a fresh guest workspace.
+**Saving is optional.** A guest workspace is private to the current browser session and expires 24 hours after creation. The server checks expiry on every request. Opening a workspace removes up to 20 expired guest libraries and their indexed text, so expired rows can remain in storage while the app is idle. Select **Save library** to create an account or sign in and keep your files. Saving resets the chat. A filename conflict leaves both libraries intact so you can resolve it without overwriting the saved file. Signing out opens a fresh guest workspace.
 
 Use non-sensitive documents for the public demo. Extracted text is stored in Cloudflare D1. Workers AI processes the question, the preceding question if present, and selected passages including filenames.
 

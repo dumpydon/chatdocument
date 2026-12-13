@@ -1,4 +1,3 @@
-import { cleanup } from '../server/auth'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -191,7 +190,7 @@ test('anonymous libraries support chat, private sessions, optional saving and ex
   await b('documents', { name: 'expiry.txt', pages: ['expirethisword'] })
   await db.prepare('UPDATE guests SET expires=0 WHERE owner=?').bind(other.id).run()
   assert.equal((await b('documents')).status, 401)
-  await cleanup(db)
+  assert.notEqual((await b('workspace', {})).body.id, other.id)
   assert.equal(
     await db
       .prepare("SELECT count(*) AS n FROM search WHERE search MATCH 'expirethisword'")
