@@ -36,3 +36,5 @@ export async function api<T>(
 export function message(error: unknown) {
   return error instanceof Error ? error.message : 'Please try again.'
 }
+
+export type User = { id: string; email: string | null; expires: number | null }

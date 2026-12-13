@@ -1,8 +1,11 @@
+import { cleanup } from '../server/auth'
 import express from 'express'
 import { database } from './local-db'
 import { createApp } from '../server/app'
 import { z } from 'zod'
 const { db, close } = await database(true)
+await cleanup(db)
+setInterval(() => cleanup(db).catch(() => console.error('Guest cleanup failed')), 3600000).unref()
 const api = createApp(db, async (system, prompt) => {
   const res = await fetch('http://127.0.0.1:11434/api/chat', {
     method: 'POST',

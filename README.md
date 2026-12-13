@@ -6,10 +6,12 @@ Ask questions across a private library or select one document. Click the source 
 
 ## Try it in a minute
 
-1. Create an account and select **Try a sample document**. The sample is a fictional travel policy.
+1. Open the app and select **Try a sample document** or upload your own file. You can chat immediately as a guest. The sample is a fictional travel policy.
 2. Ask “What’s the meal allowance?” Open the citation and check the $75 row. Then ask “What is the CEO’s birthday?” The policy has no such information.
 3. Use **… → Replace file** to upload a revised policy. You can also upload a file with the same name and confirm replacement. Ask again and inspect the new version number.
 4. Select **… → Delete document**. This removes the document from the library and clears the current conversation.
+
+**Saving is optional.** A guest workspace is private to the current browser session and expires 24 hours after creation. The server checks expiry on every request and removes expired workspaces and their indexed text hourly. Select **Save library** to create an account or sign in and keep your files. Saving resets the chat. A filename conflict leaves both libraries intact so you can resolve it without overwriting the saved file. Signing out opens a fresh guest workspace.
 
 Use non-sensitive documents for the public demo. Extracted text is stored in Cloudflare D1. Workers AI processes the question, the preceding question if present, and selected passages including filenames.
 
@@ -48,7 +50,7 @@ This drove the choice of a single SQL database with a transactional text index. 
 | Accuracy | A real quote can still be misinterpreted, particularly when units or exceptions are elsewhere. Summaries are samples. The source viewer lets the reader check the evidence. Multi-step arithmetic and exhaustive audits are outside this version. |
 | PDFs | Up to 30 MB per file in the UI, 500 pages, 1.2 million extracted characters and 30 documents per account. Image-only scans need OCR. Complex merged cells, rotated text and multi-column layouts can lose reading order. No original binary is retained, so there is no full-page preview. |
 | Malicious input | Documents can contain instructions aimed at the model. Separating instructions from evidence and checking quotes reduces the risk, but cannot prove that a sentence follows from its quote. Verify consequential answers. |
-| Privacy | Queries use session-derived ownership. Passwords use salted PBKDF2-SHA256 with 100,000 iterations. Session tokens are random, stored as digests and sent in Secure, HttpOnly cookies with a seven-day lifetime. Logout revokes the session. Deletion removes live rows and search entries. Provider backups and copies already seen by a client are outside live deletion. |
+| Privacy | Queries use session-derived ownership. Passwords use salted PBKDF2-SHA256 with 100,000 iterations. Session tokens are random, stored as digests and sent in Secure, HttpOnly cookies. Signed-in sessions last seven days. Logout revokes the session. Deletion removes live rows and search entries. Provider backups and copies already seen by a client are outside live deletion. |
 | Abuse and cost | Rate limits cover authentication, uploads and questions. The public deployment has an application-wide ceiling of 300 chat requests per UTC day. Provider limits can apply earlier. A public service would need stronger abuse controls, verified email, password recovery, monitoring and a retention policy. |
 | Conversation | The current thread lives in memory. Reloading clears it. Only the previous question accompanies a follow-up, which limits long conversational references and avoids storing a second copy of document content. |
 
@@ -60,7 +62,7 @@ npm test
 npm run build
 ```
 
-Tests run offline with a disposable Miniflare D1 database and an injected generator. They exercise PDF row ordering, page boundaries, invalid citations, session revocation, two-account isolation, replacement during inference, failed uploads and deletion from the search index.
+Tests run offline with a disposable Miniflare D1 database and an injected generator. They exercise guest isolation, saving, expiry, PDF row ordering, page boundaries, invalid citations, session revocation, two-account isolation, replacement during inference, failed uploads and deletion from the search index.
 
 The production build exports Next.js to `out/`. Vite packages those files and the Express Worker into Cloudflare Build Output. The Worker uses Cloudflare's Node HTTP adapter. Static assets and API requests share one origin.
 

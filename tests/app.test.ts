@@ -1,3 +1,4 @@
+import { cleanup } from '../server/auth'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -77,23 +78,7 @@ test('Express and D1 enforce ownership, retire versions and discard in-flight an
   const address = server.address()
   assert(address && typeof address !== 'string')
   const base = 'http://127.0.0.1:' + address.port + '/api/'
-  function session() {
-    let cookie = ''
-    return async (path: string, data?: object, method = data ? 'POST' : 'GET', workspace = '') => {
-      const r = await fetch(base + path, {
-        method,
-        headers: {
-          cookie,
-          'content-type': 'application/json',
-          'x-chatdocument': '1',
-          'x-workspace': workspace,
-        },
-        body: JSON.stringify(data),
-      })
-      cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie
-      return { status: r.status, body: r.status === 204 ? null : JSON.parse(await r.text()) }
-    }
-  }
+  const session = () => client(base)
   const a = session(),
     b = session()
   const auth = { email: 'reader@example.com', password: 'test-password' }
@@ -141,4 +126,77 @@ test('Express and D1 enforce ownership, retire versions and discard in-flight an
   assert.equal((await a('me')).status, 401)
   assert.equal((await a('login', { ...auth, password: 'invalid1' })).status, 401)
   assert.equal((await a('login', auth)).status, 200)
+})
+
+function client(base: string) {
+  let cookie = ''
+  return async (path: string, data?: object, method = data ? 'POST' : 'GET', workspace = '') => {
+    const r = await fetch(base + path, {
+      method,
+      headers: {
+        cookie,
+        'content-type': 'application/json',
+        'x-chatdocument': '1',
+        'x-workspace': workspace,
+      },
+      body: JSON.stringify(data),
+    })
+    cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie
+    return { status: r.status, body: r.status === 204 ? null : JSON.parse(await r.text()) }
+  }
+}
+
+test('anonymous libraries support chat, private sessions, optional saving and expiry', async (t) => {
+  const { db, close } = await database()
+  const server = createApp(db, async () =>
+    JSON.stringify({ claims: [{ text: 'Limit is 45', quote: 'Limit is 45', source: 1 }] }),
+  ).listen(0, '127.0.0.1')
+  t.after(async () => {
+    server.close()
+    await close()
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  assert(address && typeof address !== 'string')
+  const base = 'http://127.0.0.1:' + address.port + '/api/'
+  const a = client(base),
+    b = client(base)
+  const guest = (await a('workspace', {})).body
+  assert.equal(guest.email, null)
+  assert(guest.expires > Date.now())
+  assert.equal((await a('workspace', {})).body.id, guest.id)
+  const other = (await b('workspace', {})).body
+  assert.notEqual(other.id, guest.id)
+  const file = { name: 'policy.pdf', pages: ['Limit is 45'] }
+  const original = (await a('documents', file)).body
+  assert.equal((await a('chat', { question: 'Limit?', revision: 1 })).body.claims.length, 1)
+  assert.equal((await b('documents')).body.documents.length, 0)
+  assert.equal((await b('documents/' + original.id, undefined, 'DELETE')).status, 404)
+  const creds = { email: 'saved@example.com', password: 'temporary-test', save: true }
+  assert.equal((await b('signup', creds, 'POST', guest.id)).status, 409)
+  assert.equal((await a('signup', creds, 'POST', guest.id)).status, 200)
+  assert.equal((await a('documents')).body.documents[0].id, original.id)
+  assert.equal((await a('workspace', {})).body.email, creds.email)
+  await a('logout', {})
+  assert.equal((await a('workspace', {})).body.email, null)
+  assert.equal((await a('documents')).body.documents.length, 0)
+  await a('documents', file)
+  assert.equal((await a('login', creds)).status, 409)
+  assert.equal((await a('me')).body.email, null)
+  const temp = (await a('documents')).body.documents[0]
+  await a('documents/' + temp.id, undefined, 'DELETE')
+  await a('documents', { ...file, name: 'guide.pdf' })
+  assert.equal((await a('login', creds)).status, 200)
+  assert.equal((await a('documents')).body.documents.length, 2)
+  await b('documents', { name: 'expiry.txt', pages: ['expirethisword'] })
+  await db.prepare('UPDATE guests SET expires=0 WHERE owner=?').bind(other.id).run()
+  assert.equal((await b('documents')).status, 401)
+  await cleanup(db)
+  assert.equal(
+    await db
+      .prepare("SELECT count(*) AS n FROM search WHERE search MATCH 'expirethisword'")
+      .first('n'),
+    0,
+  )
+  assert.equal((await a('documents')).body.documents.length, 2)
 })

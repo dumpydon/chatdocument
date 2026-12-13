@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Upload,
+  Clock3,
+  Bookmark,
   Files,
   FileText,
   FileUp,
@@ -20,7 +22,8 @@ import {
   Check,
 } from 'lucide-react'
 import { type DocumentInfo, type Answer, type Claim, canonical } from '../shared/library'
-import { api as requestApi, ApiError, message } from './api'
+import { Account } from './account'
+import { type User, api as requestApi, ApiError, message } from './api'
 import { Brand, Mark } from './brand'
 import { Dialog, Evidence } from './dialog'
 import { sample } from './sample'
@@ -34,14 +37,16 @@ type Action =
   | { type: 'replace'; doc: DocumentInfo; file: File }
 
 export default function Workspace({
-  id: account,
-  email,
+  user,
   signOut,
+  signIn,
 }: {
-  id: string
-  email: string
+  user: User
   signOut: () => void
+  signIn: (user: User) => void
 }) {
+  const { id: account, email, expires } = user
+  const [showAccount, setShowAccount] = useState<'login' | 'save'>()
   const api = useCallback(
     <T,>(path: string, data?: unknown, method?: string) =>
       requestApi<T>(path, data, method, account),
@@ -64,6 +69,7 @@ export default function Workspace({
   const replacing = useRef<DocumentInfo | undefined>(undefined)
   const bottom = useRef<HTMLDivElement>(null)
   const revision = useRef<number | undefined>(undefined)
+  const channel = useRef<BroadcastChannel | null>(null)
   const request = useRef(0)
   const box = useRef<HTMLTextAreaElement>(null)
 
@@ -78,8 +84,10 @@ export default function Workspace({
   }, [])
   const fail = useCallback(
     (e: unknown) => {
-      if (e instanceof ApiError && e.status === 401) signOut()
-      else setError(message(e))
+      if (e instanceof ApiError && e.status === 401) {
+        if (revision.current !== undefined) signOut()
+        else setError('Allow cookies for this site and reload to open a private workspace.')
+      } else setError(message(e))
     },
     [signOut],
   )
@@ -98,14 +106,21 @@ export default function Workspace({
       if (!document.hidden) refresh().catch(fail)
     }
     sync()
-    const channel = new BroadcastChannel('chatdocument')
-    channel.onmessage = sync
+    const updates = new BroadcastChannel('chatdocument')
+    channel.current = updates
+    updates.onmessage = sync
     window.addEventListener('focus', sync)
     return () => {
-      channel.close()
+      updates.close()
+      channel.current = null
       window.removeEventListener('focus', sync)
     }
   }, [refresh, fail])
+  useEffect(() => {
+    if (!expires) return
+    const timer = setTimeout(signOut, Math.max(0, expires - Date.now() + 1000))
+    return () => clearTimeout(timer)
+  }, [expires, signOut])
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth' })
   }, [turns])
@@ -117,9 +132,7 @@ export default function Workspace({
   }, [note])
 
   function notifyTabs() {
-    const channel = new BroadcastChannel('chatdocument')
-    channel.postMessage('refresh')
-    channel.close()
+    channel.current?.postMessage('refresh')
   }
   function pick(doc?: DocumentInfo) {
     replacing.current = doc
@@ -293,29 +306,68 @@ export default function Workspace({
             </div>
           ))}
         </div>
-        <footer>
-          <span className="avatar">{email[0].toUpperCase()}</span>
-          <span title={email} className="truncate">
-            {email}
-          </span>
-          <button
-            className="icon ml-auto"
-            title="Sign out"
-            aria-label="Sign out"
-            disabled={!!busy}
-            onClick={() =>
-              api('logout', {})
-                .then(() => {
-                  notifyTabs()
-                  signOut()
-                })
-                .catch(fail)
-            }
-          >
-            <LogOut />
-          </button>
-        </footer>
+        {email ? (
+          <footer>
+            <span className="avatar">{email[0].toUpperCase()}</span>
+            <span title={email} className="truncate">
+              {email}
+            </span>
+            <button
+              className="icon ml-auto"
+              title="Sign out"
+              aria-label="Sign out"
+              disabled={!!busy}
+              onClick={() =>
+                api('logout', {})
+                  .then(() => {
+                    notifyTabs()
+                    signOut()
+                  })
+                  .catch(fail)
+              }
+            >
+              <LogOut />
+            </button>
+          </footer>
+        ) : (
+          <footer className="guest-footer">
+            <div className="flex items-center gap-2">
+              <Clock3 size={16} />
+              Guest workspace
+            </div>
+            <small>
+              {expires
+                ? 'Expires ' +
+                  new Date(expires).toLocaleString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })
+                : 'Temporary documents'}
+            </small>
+            <button
+              className="link"
+              disabled={!!busy || !library}
+              onClick={() => setShowAccount('login')}
+            >
+              Sign in
+            </button>
+          </footer>
+        )}
       </aside>
+      {showAccount && (
+        <Account
+          workspace={account}
+          hasFiles={docs.length > 0}
+          initialLogin={showAccount === 'login'}
+          close={() => setShowAccount(undefined)}
+          onSuccess={(next) => {
+            notifyTabs()
+            signIn(next)
+          }}
+        />
+      )}
       <section className="main">
         <header>
           <button
@@ -326,17 +378,30 @@ export default function Workspace({
             <PanelLeft />
           </button>
           <span className="truncate">{selected?.name ?? 'All documents'}</span>
-          <button
-            className="secondary ml-auto shrink-0"
-            disabled={!!busy || !turns.length}
-            onClick={() => {
-              reset(scope)
-              box.current?.focus()
-            }}
-          >
-            <SquarePen />
-            New chat
-          </button>
+          {!email && docs.length > 0 && (
+            <button
+              className="secondary ml-auto shrink-0"
+              disabled={!!busy}
+              onClick={() => setShowAccount('save')}
+            >
+              <Bookmark />
+              Save library
+            </button>
+          )}
+          {turns.length > 0 && (
+            <button
+              className={'secondary shrink-0 ' + (email ? 'ml-auto' : '')}
+              aria-label="New chat"
+              disabled={!!busy}
+              onClick={() => {
+                reset(scope)
+                box.current?.focus()
+              }}
+            >
+              <SquarePen />
+              <span className="new-chat-label">New chat</span>
+            </button>
+          )}
         </header>
         {status && (
           <div role={error ? 'alert' : 'status'} className={'status ' + (error ? 'error' : '')}>

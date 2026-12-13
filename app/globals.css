@@ -41,8 +41,7 @@ button svg,
   stroke-width: 1.85;
   flex-shrink: 0;
 }
-h1,
-.caption h2 {
+h1 {
   font: 520 clamp(32px, 3.05vw, 46px)/1.14 var(--serif);
   letter-spacing: -0.048em;
 }
@@ -118,7 +117,6 @@ h1,
   flex-direction: column;
 }
 .muted,
-.privacy,
 .hint,
 .switch,
 .intro form > p,
@@ -127,28 +125,35 @@ h1,
 .welcome p {
   color: var(--muted);
 }
-.auth {
-  min-height: 100dvh;
+.guest-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 18px;
+  grid-template-columns: 1fr auto;
+  gap: 2px;
+  font-weight: 550;
 }
-.intro {
+.guest-footer small {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.guest-footer .link {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.intro label.save-choice {
   display: flex;
-  flex-direction: column;
-  padding: 24px 7% 20px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
 }
-.intro form {
-  margin: auto;
-  width: min(100%, 389px);
-  padding: 48px 0;
-}
-.intro h1 {
-  font-size: clamp(34px, 3vw, 40px);
+.intro .save-choice input {
+  accent-color: var(--green);
+  width: 16px;
+  height: 16px;
 }
 .intro form > p {
-  margin: 11px 0 34px;
-  font-size: 15.5px;
+  margin-bottom: 22px;
 }
 .intro label {
   display: block;
@@ -197,154 +202,6 @@ textarea::placeholder {
   margin-top: 22px;
   font-size: 14px;
 }
-.privacy {
-  font-size: 13px;
-}
-.example {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(35px, 7vh, 85px);
-  border-radius: 24px;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 65% 34%, #d1eae0, transparent 59%),
-    linear-gradient(145deg, #edf6f1, #ddefe6);
-  padding: 50px 0;
-}
-.example:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: radial-gradient(#6594844f 0.9px, transparent 1px);
-  background-size: 20px 20px;
-  mask-image: linear-gradient(#0008, #000 46%, transparent 86%);
-}
-.art {
-  position: relative;
-  width: 470px;
-  height: 390px;
-}
-.paper,
-.ask,
-.reply {
-  position: absolute;
-  box-shadow:
-    0 20px 48px -14px #123c302e,
-    0 3px 9px #193c3410;
-}
-.paper {
-  width: 277px;
-  height: 338px;
-  top: 10px;
-  left: 78px;
-  padding: 25px 26px;
-  border: 1px solid #dfe7e2;
-  border-radius: 12px;
-  transform: rotate(-8deg);
-  color: #6b7973;
-  background: white;
-  font-size: 11px;
-}
-.paper.back {
-  transform: rotate(4deg);
-  left: 97px;
-  top: 15px;
-  background: #f6faf7;
-  box-shadow: 0 8px 22px #123c3012;
-}
-.travel {
-  font-weight: 800;
-  letter-spacing: 0.13em;
-  color: var(--green);
-  font-size: 9px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.travel span {
-  display: block;
-  width: 16px;
-  height: 14px;
-  background: var(--green);
-  clip-path: polygon(35% 0, 60% 51%, 73% 24%, 100% 100%, 0 100%);
-}
-.rule {
-  height: 1px;
-  background: #dce5df;
-  margin: 13px 0;
-}
-.paper h3 {
-  font: 600 25px/1.2 var(--serif);
-  color: #244239;
-  letter-spacing: -0.04em;
-}
-.lines {
-  display: grid;
-  gap: 6px;
-  margin: 14px 0 18px;
-}
-.lines i {
-  display: block;
-  border-radius: 2px;
-  height: 4px;
-  background: #e3e9e6;
-}
-.lines i:last-child {
-  width: 66%;
-}
-.lines i:nth-child(2) {
-  width: 89%;
-}
-.paper strong {
-  display: block;
-  color: #324c43;
-  margin-bottom: 6px;
-}
-.table-row-art {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid #e4eae7;
-  padding: 5px 9px;
-}
-.highlight {
-  background: #bcebd5;
-  color: #144c39;
-  font-weight: 700;
-  border-radius: 3px;
-}
-.ask {
-  top: 19px;
-  right: 0;
-  background: #105745;
-  color: white;
-  padding: 14px 20px;
-  font-weight: 500;
-  border-radius: 16px 16px 3px 16px;
-}
-.reply {
-  bottom: 0;
-  left: 12px;
-  width: 331px;
-  display: flex;
-  gap: 12px;
-  padding: 19px 21px;
-  border: 1px solid white;
-  border-radius: 4px 17px 17px;
-  background: white;
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: -0.012em;
-}
-.reply > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--green);
-}
 .chip {
   display: flex;
   align-items: center;
@@ -364,48 +221,12 @@ textarea::placeholder {
   width: 14px;
   height: 14px;
 }
-.caption {
-  text-align: center;
-  padding: 0 20px;
-}
-.caption h2 {
-  font-size: clamp(30px, 2.6vw, 40px);
-  color: #143d31;
-}
-.caption p {
-  margin-top: 14px;
-  font-size: 16px;
-  color: #506d62;
-}
-@media (max-width: 1020px), (max-height: 740px) {
-  .art {
-    transform: scale(0.83);
-    margin: -33px 0;
-  }
-}
-@media (max-width: 860px) {
-  .auth {
-    display: block;
-  }
-  .intro {
-    min-height: calc(100dvh - 36px);
-    padding: 16px 4%;
-  }
-  .example {
-    display: none;
-  }
-  .intro form {
-    padding: 40px 0;
-  }
-  .privacy {
-    justify-content: center;
-    font-size: 12px;
-  }
+@media (max-width: 600px) {
   .intro input {
     font-size: 16px;
   }
-  .intro form > p {
-    font-size: 14px;
+  .new-chat-label {
+    display: none;
   }
 }
 .workspace {
